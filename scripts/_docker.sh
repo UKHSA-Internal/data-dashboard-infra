@@ -49,11 +49,7 @@ function _docker_build_with_custom_tag() {
       local env=$env_name
     fi
 
-    if [[ ${env} =~ ^auth- ]]; then
-      local account="auth-dev"
-    else
-      local account="dev"
-    fi
+    local account="dev"
 
     uhd docker ecr:login ${account}
     local dev_account_id=$(_get_target_aws_account_id ${account})

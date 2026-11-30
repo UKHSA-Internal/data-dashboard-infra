@@ -307,7 +307,7 @@ The update command will perform the following tasks:
 
 ## Additional commands
 
-See the section [Deploy Auth Infrastructure to Auth Accounts](#deploy-auth-infrastructure-to-auth-accounts) for further usefule commands - e.g. running terraform output to obtain information about deployed resources.
+See the section [Useful Terraform Workspace Commands](#useful-terraform-workspace-commands) for further useful commands - e.g. running terraform output to obtain information about deployed resources.
 
 
 ## Flushing caches
@@ -554,35 +554,15 @@ uhd secrets delete-all-secrets <env>
 
 > **This command must be run from the `dev` account**
 
-## Deploy Auth Infrastructure to Auth Accounts
-
-Create an auth environment in AWS using github actions
-
-populate the auth environment using github action for non-public
-
-update .aws config file to include a role for uhd-auth-dev
-
-```
-[profile uhd-auth-dev]
-region = eu-west-2
-sso_start_url = https://halopr.awsapps.com/start
-sso_region = eu-west-2
-sso_account_id = <account-number>
-sso_role_name = Developer
-
-[profile uhd-auth-dev/assumed-role]
-role_arn = arn:aws:iam::<account-number>:role/Developer
-source_profile = uhd-auth-dev
-region = eu-west-2
-```
+## Useful Terraform Workspace Commands
 
 - Load the uhd shell script
 
   `source uhd.sh`
 
-- Login to the aws auth-dev and tools accounts, this will initially assume the tools role.
+- Login to the dev and tools accounts, this will initially assume the tools role.
 
-  `uhd aws login-auth`
+  `uhd aws login`
 
 - Confirm which role and account are assumed.
 
@@ -598,11 +578,11 @@ region = eu-west-2
   "Arn": "arn:aws:sts::<Account Number>:assumed-role/Developer/botocore-session-1764694225"
   }
 
-  Connected to auth-03f38a2a environment:
+  Connected to <workspaceId> environment:
   {
-  "cms_admin": "https://<workspaceId>-cms.non-public-dev.ukhsa-dashboard.data.gov.uk",
-  "front_end": "https://<workspaceId>.non-public-dev.ukhsa-dashboard.data.gov.uk",
-  "public_api": "https://<workspaceId>-api.non-public-dev.ukhsa-dashboard.data.gov.uk"
+  "cms_admin": "https://<workspaceId>-cms.dev.ukhsa-dashboard.data.gov.uk",
+  "front_end": "https://<workspaceId>.dev.ukhsa-dashboard.data.gov.uk",
+  "public_api": "https://<workspaceId>-api.dev.ukhsa-dashboard.data.gov.uk"
   }
 
   ```
@@ -611,9 +591,9 @@ region = eu-west-2
 
 `uhd aws use uhd-tools`
 
-- Init the terraform specifically for your workspace name - This will be "auth-<unique identifier>"
+- Init the terraform specifically for your workspace name
 
-`uhd terraform init:layer 20-app <Workspace name> e.g. auth-03f38a2a`
+`uhd terraform init:layer 20-app <Workspace name>`
 
 - Update the terraform outputs
   `uhd terraform output <Workspace name>`

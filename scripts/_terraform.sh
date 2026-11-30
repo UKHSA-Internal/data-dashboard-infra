@@ -703,17 +703,14 @@ function _get_target_aws_account_id() {
 function _get_etl_sibling_aws_account_id() {
   local account=$1
 
-  local account_name=${account#auth-}
-
   aws secretsmanager get-secret-value \
-    --secret-id "aws/account-id/etl-$account_name" \
+    --secret-id "aws/account-id/etl-$account" \
     --query SecretString \
     --output text
 }
 
 function _get_ukhsa_client_details() {
     local account_name="$1"
-    account_name="${account_name#auth-}"
 
     local secret_name="aws/auth/ukhsa-entra-details-${account_name}"
 
@@ -735,11 +732,7 @@ function _get_target_aws_account_name() {
         return
     fi
 
-    if [[ $workspace == *"auth"* ]]; then
-        _get_auth_target_aws_account_name "$workspace"
-    else
-        _get_main_target_aws_account_name "$workspace"
-    fi
+    _get_main_target_aws_account_name "$workspace"
 }
 
 function _get_main_target_aws_account_name() {
@@ -760,27 +753,6 @@ function _get_main_target_aws_account_name() {
         fi
     else
         echo "dev"
-    fi
-}
-
-function _get_auth_target_aws_account_name() {
-    local workspace=$1
-
-    if [[ $workspace == "auth-prod" ]]; then
-        echo "auth-prod"
-    elif [[ $CI == "true" ]]; then
-        if [[ $workspace == ci-* ]]|| [[ $workspace == perf ]] || [[ $workspace == pen ]]; then
-            echo "auth-test"
-        else
-            case $branch in
-                env/auth-dev/*)  echo "auth-dev"  ;;
-                env/auth-uat/*)  echo "auth-uat"  ;;
-                env/auth-test/*) echo "auth-test" ;;
-                *)               echo "auth-dev"  ;;
-            esac
-        fi
-    else
-        echo "auth-dev"
     fi
 }
 
