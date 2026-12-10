@@ -7,7 +7,7 @@ locals {
       "82.28.94.171/32",    # Phil 2
       "86.9.74.13/32",      # Rhys
       "90.240.23.149/32",   # Manu
-      "143.58.199.243/32",  # Josh
+      "143.58.246.99/32",   # Josh
       "191.101.81.106/32",  # Shahrukh
       "82.10.110.74/32",    # Danny
       "86.173.192.222/32",  # Mathew Munro
@@ -41,8 +41,8 @@ locals {
     pen_testers = [
     ],
     perf_testers = [
-      "170.85.63.14/32",   # Mike Elshaw
-      "172.25.173.128/26", # Mike Elshaw's perf runners
+      "165.225.199.107/32", # Mike Elshaw
+      "172.25.173.128/26",  # Mike Elshaw's perf runners
     ],
     apim = [
       "18.135.50.191/32", # APIM SIT NAT gateway outbound IP
