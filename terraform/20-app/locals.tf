@@ -10,7 +10,7 @@ locals {
   alb_security_policy           = "ELBSecurityPolicy-TLS13-1-2-2021-06"
 
   use_prod_sizing = contains([
-    "perf", "auth-perf", "pen", "auth-pen", "prod", "auth-prod", "staging",
+    "perf", "pen", "prod", "staging",
   ], local.environment)
   use_mid_sizing             = contains(["dpd"], local.environment)
   # Temporarily switch off auth challenge in staging
@@ -22,8 +22,8 @@ locals {
   is_front_end_bypassing_cdn      = local.auth_enabled || local.caching_v2_enabled
 
   wke = {
-    account = ["dev", "auth-dev", "test", "auth-test", "uat", "auth-uat", "prod", "auth-prod"]
-    other   = ["pen", "auth-perf", "perf", "auth-pen", "train"]
+    account = ["dev", "test", "uat", "prod"]
+    other   = ["pen", "perf", "train"]
   }
 
   needs_alarms = contains(["dev", "uat", "prod"], local.environment)
@@ -33,8 +33,8 @@ locals {
   certificate_arn                              = contains(local.wke.other, local.environment) ? local.account_layer.acm.wke[local.environment].certificate_arn : local.account_layer.acm.account.certificate_arn
   cloud_front_certificate_arn                  = contains(local.wke.other, local.environment) ? local.account_layer.acm.wke[local.environment].cloud_front_certificate_arn : local.account_layer.acm.account.cloud_front_certificate_arn
   cloud_front_legacy_dashboard_certificate_arn = local.account_layer.acm.legacy.cloud_front_certificate_arn
-  is_dev                                       = contains(["dev", "auth-dev"], var.environment_type)
-  is_perf                                       = contains(["perf", "auth-perf"], local.environment)
+  is_dev                                       = contains(["dev"], var.environment_type)
+  is_perf                                       = contains(["perf"], local.environment)
   is_prod                                      = local.environment == "prod"
   is_ready_for_etl                             = contains(["dev", "test", "dpd", "staging", "prod"], local.environment)
   is_scaled_down_overnight                     = !contains(["prod"], local.environment)

@@ -5,13 +5,7 @@ env_branches=("env/dev/dev"
               "env/test/test"
               "env/test/perf"
               "env/uat/uat"
-              "env/uat/staging"
-              "env/auth-dev/auth-dev"
-              "env/auth-dev/auth-sandbox"
-              "env/auth-test/auth-test"
-              "env/auth-test/auth-perf"
-              "env/auth-uat/auth-uat"
-              "env/auth-prod/auth-prod")
+              "env/uat/staging")
 
 for branch in ${env_branches[@]}; do 
     env=$(echo $branch | cut -d : -f 1 | xargs basename)
