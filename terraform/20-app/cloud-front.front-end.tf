@@ -46,8 +46,8 @@ module "cloudfront_front_end" {
   }
 
   default_cache_behavior = {
-    allowed_methods = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-    cache_policy_id = aws_cloudfront_cache_policy.front_end.id
+    allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
+    cache_policy_name          = "Managed-CachingDisabled"
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
@@ -61,116 +61,6 @@ module "cloudfront_front_end" {
       }
     }
   }
-
-  ordered_cache_behavior = flatten(concat([
-    # Behaviour to bypass cloudfront for health check
-    {
-      path_pattern               = "api/health"
-      allowed_methods            = ["GET", "HEAD", "OPTIONS"]
-      cache_policy_name          = "Managed-CachingDisabled"
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-      query_string               = false
-    },
-    # Behaviour to enable cookie forwarding for auth endpoints
-    local.auth_enabled ? [
-      {
-        path_pattern               = "/api/auth/*"
-        allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-        cache_policy_id            = local.managed_caching_disabled_policy_id
-        cached_methods             = ["GET", "HEAD"]
-        compress                   = true
-        origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end_auth.id
-        response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-        target_origin_id           = "alb"
-        use_forwarded_values       = false
-        viewer_protocol_policy     = "redirect-to-https"
-      }
-    ] : [],
-    # Behaviour to bypass CDN for the dynamic alert pages
-    {
-      path_pattern    = "/"
-      allowed_methods = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-      cache_policy_id = aws_cloudfront_cache_policy.front_end_low_ttl.id
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-      function_association       = {
-      viewer-request = {
-          function_arn = aws_cloudfront_function.cloudfront_auth_bypass_frontend.arn
-        }
-      }
-    },
-    {
-      path_pattern               = "/start"
-      allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-      cache_policy_name          = "Managed-CachingDisabled"
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-    },
-    {
-      path_pattern               = "/feedback"
-      allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-      cache_policy_name          = "Managed-CachingDisabled"
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-    },
-    {
-      path_pattern               = "/api/proxy/alerts/*"
-      allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-      cache_policy_name          = "Managed-CachingDisabled"
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-    },
-    {
-      path_pattern               = "/preview*" # previews to draft pages must be uncached
-      allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-      cache_policy_name          = "Managed-CachingDisabled"
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-    },
-    {
-      path_pattern               = "/nocache*" # previews to published pages must be uncached
-      allowed_methods            = ["HEAD", "DELETE", "POST", "GET", "OPTIONS", "PUT", "PATCH"]
-      cache_policy_name          = "Managed-CachingDisabled"
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.front_end.id
-      response_headers_policy_id = aws_cloudfront_response_headers_policy.front_end.id
-      target_origin_id           = "alb"
-      use_forwarded_values       = false
-      viewer_protocol_policy     = "redirect-to-https"
-    },
-  ]))
 
   custom_error_response = [
     {

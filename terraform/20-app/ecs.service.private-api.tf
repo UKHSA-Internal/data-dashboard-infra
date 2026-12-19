@@ -105,7 +105,7 @@ module "ecs_service_private_api" {
         },
         {
           name  = "CACHING_V2_ENABLED",
-          value = local.caching_v2_enabled
+          value = true
         },
         {
           name  = "COGNITO_AWS_REGION",
