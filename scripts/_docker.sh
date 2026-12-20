@@ -51,32 +51,34 @@ function _docker_build_with_custom_tag() {
 
     if [[ ${env} =~ ^auth- ]]; then
       local account="auth-dev"
+    elif [[ ${env} == cdd-* ]]; then
+      local account="test"
     else
       local account="dev"
     fi
 
     uhd docker ecr:login ${account}
-    local dev_account_id=$(_get_target_aws_account_id ${account})
+    local account_id=$(_get_target_aws_account_id ${account})
 
     if [[ ${repo} == "ingestion" ]]; then
       cd $root/../data-dashboard-api
       echo "building docker image for ingestion lambda"
       local commit_hash=$(git rev-parse --short HEAD)
-      docker buildx build -f Dockerfile-ingestion --platform linux/arm64 --provenance=false -t ${dev_account_id}.dkr.ecr.eu-west-2.amazonaws.com/uhd-${env}-ingestion-lambda:custom-${commit_hash}-${RANDOM} --push .
+      docker buildx build -f Dockerfile-ingestion --platform linux/arm64 --provenance=false -t ${account_id}.dkr.ecr.eu-west-2.amazonaws.com/uhd-${env}-ingestion-lambda:custom-${commit_hash}-${RANDOM} --push .
     fi
 
     if [[ ${repo} == "api" || ${repo} == "back-end" || ${repo} == "backend" ]]; then
       cd $root/../data-dashboard-api
       echo "building docker image for back end"
       local commit_hash=$(git rev-parse --short HEAD)
-      docker buildx build --platform linux/arm64 --provenance=false -t ${dev_account_id}.dkr.ecr.eu-west-2.amazonaws.com/uhd-${env}-back-end-ecs:custom-${commit_hash}-${RANDOM} --push .
+      docker buildx build --platform linux/arm64 --provenance=false -t ${account_id}.dkr.ecr.eu-west-2.amazonaws.com/uhd-${env}-back-end-ecs:custom-${commit_hash}-${RANDOM} --push .
     fi
 
     if [[ ${repo} == "front-end" || ${repo} == "frontend" ]]; then
       cd $root/../data-dashboard-frontend
       echo "building docker image for front end"
       local commit_hash=$(git rev-parse --short HEAD)
-      docker buildx build --platform linux/arm64 --provenance=false -t ${dev_account_id}.dkr.ecr.eu-west-2.amazonaws.com/uhd-${env}-front-end-ecs:custom-${commit_hash}-${RANDOM} --push .
+      docker buildx build --platform linux/arm64 --provenance=false -t ${account_id}.dkr.ecr.eu-west-2.amazonaws.com/uhd-${env}-front-end-ecs:custom-${commit_hash}-${RANDOM} --push .
     fi
 
     cd $root
