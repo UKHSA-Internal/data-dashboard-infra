@@ -1,0 +1,21 @@
+name: "Validate BAT environment name"
+
+description: "Checks and validates if the target BAT environment is suitable"
+
+inputs:
+  name:
+    required: true
+    description: The target BAT environment name
+
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+      run: |
+        if [[ ! "$NAME" =~ ^cdd-[0-9]+$ ]]; then
+          echo "BAT environment name is invalid. It must match the regex 'cdd-[0-9]+' (case-sensitive)"
+          exit 1
+        fi
+        echo "BAT environment name is valid"

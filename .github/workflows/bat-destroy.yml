@@ -1,0 +1,141 @@
+name: "BAT: Destroy environment"
+
+run-name: Destroy `${{ inputs.ticket }}` BAT environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: "The Jira ticket ID"
+        required: true
+        type: string
+
+env:
+  AWS_REGION: "eu-west-2"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  prep:
+    name: Validate environment name
+    runs-on: ubuntu-latest
+    outputs:
+      env_name: ${{ steps.set_name.outputs.env_name }}
+    steps:
+      - name: Checkout .github/ directory
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          sparse-checkout: |
+            .github
+
+      - id: set_name
+        shell: bash
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: |
+          # just lowercase the ticket
+          echo "env_name=${TICKET,,}" >> "$GITHUB_OUTPUT"
+
+      - id: validate_name
+        uses: ./.github/actions/validate-bat-env-name
+        with:
+          name: ${{ steps.set_name.outputs.env_name }}
+
+  remove_db_deletion_protections:
+    name: Remove DB deletion protections
+    runs-on: ubuntu-latest
+    needs:
+      - prep
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+
+      - name: Configure AWS credentials for tools account
+        uses: ./.github/actions/configure-aws-credentials
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          tools-account-role: ${{ secrets.UHD_TERRAFORM_IAM_ROLE }}
+          role-duration-seconds: "7200"
+
+      - uses: ./.github/actions/setup-terraform
+      - uses: ./.github/actions/setup-zsh
+
+      - name: Terraform output
+        run: |
+          source uhd.sh
+          uhd terraform init:layer 20-app
+          uhd terraform output ${{ needs.prep.outputs.env_name }}
+        shell: zsh {0}
+
+      - name: Configure AWS credentials for test account
+        uses: ./.github/actions/configure-aws-credentials
+        with:
+          account-name: "test"
+          aws-region: ${{ env.AWS_REGION }}
+          test-account-role: ${{ secrets.UHD_TERRAFORM_ROLE_TEST }}
+
+      - name: Remove deletion protection on DB clusters
+        run: |
+          source uhd.sh
+          uhd rds remove-deletion-protection-current-clusters
+        shell: zsh {0}
+
+  terraform_destroy:
+    name: Terraform destroy
+    runs-on: ubuntu-latest
+    needs:
+      - prep
+      - remove_db_deletion_protections
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+
+      - name: Configure AWS credentials for tools account
+        uses: ./.github/actions/configure-aws-credentials
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          tools-account-role: ${{ secrets.UHD_TERRAFORM_IAM_ROLE }}
+
+      - uses: ./.github/actions/setup-terraform
+      - uses: ./.github/actions/setup-zsh
+      - uses: ./.github/actions/short-sha
+
+      - name: Terraform destroy
+        run: |
+          source uhd.sh
+          uhd terraform init:layer 20-app
+          uhd terraform destroy:layer 20-app ${{ needs.prep.outputs.env_name }}
+        shell: zsh {0}
+
+  clean_up_remaining_resources:
+    name: Clean up remaining resources
+    runs-on: ubuntu-latest
+    needs:
+      - prep
+      - terraform_destroy
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+
+      - name: Configure AWS credentials for tools account
+        uses: ./.github/actions/configure-aws-credentials
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          tools-account-role: ${{ secrets.UHD_TERRAFORM_IAM_ROLE }}
+
+      - uses: ./.github/actions/setup-zsh
+      - uses: ./.github/actions/short-sha
+
+      - name: Configure AWS credentials for test account
+        uses: ./.github/actions/configure-aws-credentials
+        with:
+          account-name: "test"
+          aws-region: ${{ env.AWS_REGION }}
+          test-account-role: ${{ secrets.UHD_TERRAFORM_ROLE_TEST }}
+
+      - name: Delete secrets
+        run: |
+          source uhd.sh
+          uhd secrets delete-all-secrets ${{ needs.prep.outputs.env_name }}
+        shell: zsh {0}
