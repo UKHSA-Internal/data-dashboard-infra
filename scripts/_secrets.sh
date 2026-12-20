@@ -47,7 +47,7 @@ function _delete_all_secrets() {
     # get all secrets for $env
     secret_ids=$(aws secretsmanager list-secrets \
         --include-planned-deletion \
-        --query "SecretList[?contains(Name, \`$env\`)].Name" \
+        --query "SecretList[?starts_with(Name, \`uhd-$env-\`)].Name" \
         --output json | jq -r '.[]')
 
     if [[ -z "$secret_ids" ]]; then
