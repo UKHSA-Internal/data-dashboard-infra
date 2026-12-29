@@ -32,6 +32,16 @@ resource "aws_wafv2_web_acl" "front_end" {
         managed_rule_group_statement {
           name        = rule.value.name
           vendor_name = "AWS"
+
+          dynamic "rule_action_override" {
+            for_each = lookup(rule.value, "count_overrides", [])
+            content {
+              name = rule_action_override.value
+              action_to_use {
+                count {}
+              }
+            }
+          }
         }
       }
 
@@ -47,6 +57,39 @@ resource "aws_wafv2_web_acl" "front_end" {
     metric_name                = "${local.prefix}-front-end"
     cloudwatch_metrics_enabled = true
     sampled_requests_enabled   = true
+  }
+
+  rule {
+    name     = "body-size-limit-16kb"
+    priority = 6
+
+    action {
+      block {}
+    }
+
+    statement {
+      size_constraint_statement {
+        comparison_operator = "GT"
+        size                = 16384
+
+        field_to_match {
+          body {
+            oversize_handling = "MATCH"
+          }
+        }
+
+        text_transformation {
+          priority = 0
+          type     = "NONE"
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "BodySizeLimit16KB"
+      sampled_requests_enabled   = true
+    }
   }
 
   rule {
@@ -75,8 +118,9 @@ locals {
   waf_front_end = {
     rules = [
       {
-        priority = 1
-        name     = "AWSManagedRulesCommonRuleSet"
+        priority        = 1
+        name            = "AWSManagedRulesCommonRuleSet"
+        count_overrides = ["SizeRestrictions_BODY"]
       },
       {
         priority = 2
